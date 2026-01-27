@@ -5,6 +5,7 @@ import os
 from typing import Dict, Any, Callable, Optional, List
 
 from protocol.transport import StdioTransport
+from protocol.lifecycle import LifecycleHandler
 from protocol.jsonrpc import (
     JSONRPCRequest, JSONRPCResponse, JSONRPCError,
     PARSE_ERROR, INVALID_REQUEST, METHOD_NOT_FOUND, INTERNAL_ERROR, INVALID_PARAMS
@@ -14,7 +15,7 @@ from protocol.jsonrpc import (
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s', stream=sys.stderr)
 logger = logging.getLogger("server")
 
-class MCPServer:
+class MCPServer(LifecycleHandler):
     def __init__(self):
         self.transport = StdioTransport(self.handle_message)
         self.tools: Dict[str, Callable] = {}
@@ -98,32 +99,9 @@ class MCPServer:
 
     # --- Handlers ---
 
-    def handle_initialize(self, params: Any) -> Dict[str, Any]:
-        logger.info("Handling initialize")
-        # In a real server, check protocol version, etc.
-        return {
-            "protocolVersion": "2024-11-05", # Latest MCP version
-            "capabilities": {
-                "tools": {
-                    "listChanged": False 
-                }
-            },
-            "serverInfo": self.server_info
-        }
+    # --- Handlers ---
 
-    def handle_initialized_notification(self, params: Any):
-        logger.info("Client initialized")
-        self.is_initialized = True
-
-    def handle_shutdown(self, params: Any) -> None:
-        logger.info("Server shutting down")
-        self.is_shutting_down = True
-        return None
-
-    def handle_exit_notification(self, params: Any):
-        logger.info("Clean exit")
-        self.transport.stop()
-        os._exit(0)
+    # Lifecycle methods are now handled by LifecycleHandler mixin
 
     def handle_tools_list(self, params: Any) -> Dict[str, Any]:
         tools_list = []
