@@ -180,10 +180,17 @@ if __name__ == "__main__":
     server = MCPServer()
     
     # Import and register tools here
+    # Register tools
     try:
-        from tools import calculator
-        calculator.register(server)
-    except ImportError:
-        logger.error("Could not import calculator tool")
+        from tools import open_website, open_file, open_app
+        for tool_module in [open_website, open_file, open_app]:
+            server.register_tool(
+                name=tool_module.TOOL_NAME,
+                handler=tool_module.run,
+                description=getattr(tool_module, "TOOL_DESCRIPTION", ""),
+                input_schema=tool_module.TOOL_SCHEMA
+            )
+    except Exception as e:
+        logger.error(f"Failed to register tools: {e}")
 
     server.start()

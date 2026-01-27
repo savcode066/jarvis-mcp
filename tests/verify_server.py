@@ -87,21 +87,22 @@ def main():
         resp = read_message(process)
         print(f"[Server] Received: {resp}")
         tools = resp["result"]["tools"]
-        assert any(t["name"] == "calculator" for t in tools)
+        tool_names = [t["name"] for t in tools]
+        assert "open_website" in tool_names
+        assert "open_file" in tool_names
+        assert "open_app" in tool_names
         print("✅ List Tools Success")
 
-        # 4. Call Tool (calculator)
-        print("\n[Client] Sending tools/call (calculator)...")
+        # 4. Call Tool (open_website - chess.com)
+        print("\n[Client] Sending tools/call (open_website chess.com)...")
         call_req = {
             "jsonrpc": "2.0",
             "id": 3,
             "method": "tools/call",
             "params": {
-                "name": "calculator",
+                "name": "open_website",
                 "arguments": {
-                    "operation": "add",
-                    "a": 10,
-                    "b": 32
+                    "url": "https://chess.com"
                 }
             }
         }
@@ -109,8 +110,7 @@ def main():
         
         resp = read_message(process)
         print(f"[Server] Received: {resp}")
-        content = resp["result"]["content"]
-        assert content[0]["text"] == "42.0"
+        assert "content" in resp["result"]
         print("✅ Call Tool Success")
 
         # 5. Shutdown
