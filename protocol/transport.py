@@ -64,11 +64,12 @@ class StdioTransport:
 
     def _read_content_length(self):
         """
-        Reads header lines until it finds Content-Length.
-        Returns int length or None.
+        Reads header lines until it finds an empty line (end of headers).
+        Returns the Content-Length as int, or None if stream ends.
         """
+        content_length = None
         while True:
-            line = sys.stdin.readline()
+            line = sys.stdin.buffer.readline().decode("utf-8")
             if not line:
                 logger.debug("End of stream reached")
                 return None  # end of stream
@@ -76,18 +77,20 @@ class StdioTransport:
             line = line.strip()
             logger.debug(f"Read header line: {line}")
 
-            # Empty line = end of headers
             if line == "":
+                # End of headers. If we found a content-length, return it.
+                if content_length is not None:
+                    return content_length
+                # If we didn't find content length but hit empty line, maybe just continue?
+                # But typically valid frame must have C-L.
                 continue
 
             if line.lower().startswith("content-length:"):
                 try:
-                    length = int(line.split(":")[1].strip())
-                    logger.debug(f"Found Content-Length: {length}")
-                    return length
+                    content_length = int(line.split(":")[1].strip())
+                    logger.debug(f"Found Content-Length: {content_length}")
                 except:
                     logger.warning(f"Failed to parse Content-Length from: {line}")
-                    return None
 
     # ------------------------------------------------------------
     # Lifecycle Management
