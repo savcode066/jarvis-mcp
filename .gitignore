@@ -1,2 +1,4 @@
 __pycache__/
 .env
+temp_audio.wav
+temp_response.mp3
